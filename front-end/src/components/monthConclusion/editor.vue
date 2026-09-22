@@ -1,9 +1,11 @@
 <template>
   <div class='tinymce-editor'>
+    <!-- 内核不兼容时用遮罩覆盖编辑区，物理拦截点击/输入，避免用户忽略警告继续编辑 -->
+    <div v-if='isKernelUnsupported' class='tinymce-editor-disabled-mask'></div>
     <editor
       v-model='myValue'
       :init='init'
-      :disabled='disabled'
+      :disabled='disabled || isKernelUnsupported'
       @onClick='onClick'
     ></editor>
   </div>
@@ -96,17 +98,40 @@
           paste_merge_formats: true, // 粘贴时合并相邻相同格式
           smart_paste: true // 智能粘贴（链接/表格等智能转换）
         },
-        myValue: this.value
+        myValue: this.value,
+        // 内核兼容性不满足时置为 true，禁用编辑器，防止用户忽略警告继续编辑提交
+        isKernelUnsupported: false
       }
     },
     mounted () {
       tinymce.init({})
+      this.checkBrowserKernelCompat()
     },
     methods: {
       calcWidth () {
         return document.body.clientWidth / 2 + 'px'
       },
       onClick () {
+      },
+      // 检测浏览器内核是否支持富文本编辑所需的复杂选择器。
+      // TinyMCE 6 内部会使用类似 "map:not(svg map)" 的复杂 :not() 选择器，
+      // 部分旧内核（如 360 极速旧版本）无法解析会抛 DOMException，导致内容无法同步、提交为空。
+      // 此处探测该选择器，不支持时弹出提示提醒用户更换浏览器。
+      checkBrowserKernelCompat () {
+        try {
+          document.querySelectorAll('map:not(svg map)')
+        } catch (e) {
+          // 不支持该选择器：禁用编辑器并提醒用户更换浏览器
+          this.isKernelUnsupported = true
+          this.$alert(
+            '当前浏览器内核版本过低，无法正常使用系统的富文本编辑功能（可能造成内容无法保存）。请更换为最新版 Chrome 或 Edge 浏览器后重试。',
+            '浏览器兼容性提示',
+            {
+              type: 'warning',
+              confirmButtonText: '我知道了'
+            }
+          )
+        }
       }
     },
     watch: {
@@ -118,4 +143,21 @@
       }
     }
   }
-</script>.
+</script>
+
+<style scoped>
+.tinymce-editor {
+  position: relative;
+}
+/* 内核兼容性不满足时的透明阻塞层：拦截点击/输入，但不显示样式，且层级低于弹窗避免遮挡确认按钮 */
+.tinymce-editor-disabled-mask {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 50;
+  background: none;
+  cursor: not-allowed;
+}
+</style>.
