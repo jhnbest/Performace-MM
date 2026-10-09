@@ -12,6 +12,7 @@ export const urlGetUsersList = '/user/getUsersList' // 获取用户信息
 export const urlGetGroupUserName = '/user/getGroupUserName' // 获取组员信息
 export const urlUpdateNewPassword = '/user/updateNewPassword' // 修改密码
 export const urlOldPasswordAuth = '/user/oldPasswordAuth' // 旧密码认证
+export const urlResetPassword = '/user/resetPassword' // 管理员重置密码（仅工号31345）
 
 export const urlGetProjectType = '/performance/projectType' // 获取项目类型
 export const urlWorkTimeSubmit = '/performance/workTimeSubmit' // 提交工时申报

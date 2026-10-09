@@ -30,6 +30,7 @@ router.post(api.getUsersList, user.getUsersList);
 router.post(api.getGroupUserName, user.getGroupUserName);
 router.post(api.oldPasswordAuth, user.oldPasswordAuth);
 router.post(api.updateNewPassword, user.updateNewPassword);
+router.post(api.resetPassword, user.resetPassword);
 
 // Performance-工时管理
 router.post(api.performanceAdd, performance.add);

@@ -19,6 +19,7 @@ module.exports = {
     getGroupUserName: path + '/user/getGroupUserName', // 获取组员信息
     oldPasswordAuth: path + '/user/oldPasswordAuth', // 旧密码认证
     updateNewPassword: path + '/user/updateNewPassword', // 更新密码
+    resetPassword: path + '/user/resetPassword', // 管理员重置密码（仅工号31345）
 
     // Performance-工时管理
     performanceAdd: path + '/performance/add',

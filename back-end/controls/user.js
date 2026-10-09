@@ -1,3 +1,4 @@
+const crypto = require('crypto')
 const $sql = require('../sql/sqlMap')
 const moment = require('moment')
 const $http = require('../sql/http')
@@ -440,6 +441,57 @@ const user = {
       })
     })
   },
+  /* 管理员重置密码：仅工号 31345 可用 end */
+  /* 管理员重置密码：仅工号 31345 可用 start */
+  resetPassword (req, res) {
+    let params = req.body
+    let operatorId = params.userId
+    let targetAccount = params.account
+    if (!operatorId || !targetAccount) {
+      return $http.writeJson(res, {code: -1, message: '参数不完整'})
+    }
+    $http.userVerify(req, res, () => {
+      // 先校验操作者是否为允许的工号 31345（以数据库账号为准，不信任前端传入）
+      $http.connPool($sql.user.selectAccountByID, [operatorId], (err, rows) => {
+        if (err) {
+          return $http.writeJson(res, {code: -2, message: '查询失败'})
+        }
+        const operator = rows.length ? rows[0] : null
+        if (!operator || String(operator.account) !== '31345') {
+          return $http.writeJson(res, {code: 2, message: '无权限执行该操作'})
+        }
+        // 校验目标账号存在
+        let authSql = $sql.user.oldPasswordAuth
+        $http.connPool(authSql, [targetAccount], (authErr, authRows) => {
+          if (authErr) {
+            return $http.writeJson(res, {code: -2, message: '重置失败'})
+          }
+          if (!authRows.length) {
+            return $http.writeJson(res, {code: 2, message: '目标账号不存在'})
+          }
+          // 生成符合强密码标准的随机密码
+          const plain = $pass.generateRandomStrongPassword()
+          // 客户端登录使用 PBKDF2 强摘要，此处服务端按相同算法生成摘要并 scrypt 加固后落库
+          const digest = $pass.computePasswordDigest(targetAccount, plain)
+          const stored = $pass.hashPassword(digest)
+          $http.connPool($sql.user.updateNewPassword, [stored, targetAccount], (updErr, updResult) => {
+            if (updErr) {
+              return $http.writeJson(res, {code: -2, message: '重置失败'})
+            }
+            if (updResult.affectedRows === 1) {
+              // 仅向授权管理员返回新密码明文，供其转达目标员工
+              return $http.writeJson(res, {code: 1, message: '重置成功', data: {
+                account: targetAccount,
+                newPassword: plain
+              }})
+            }
+            return $http.writeJson(res, {code: 2, message: '重置失败（账号状态可能异常）'})
+          })
+        })
+      })
+    })
+  },
+  /* 管理员重置密码：仅工号 31345 可用 end */
 }
 
 module.exports = user

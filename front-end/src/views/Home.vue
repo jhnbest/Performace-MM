@@ -12,6 +12,7 @@
             <i class="el-icon-user-solid el-icon--left" style="font-size: 20px"></i><span style="font-weight: bolder;font-size: 20px">{{userInfo.name}}</span>
           </el-button>
           <el-dropdown-menu slot="dropdown">
+            <el-dropdown-item v-if="isResetPasswordAdmin" command="resetPassword">重置密码</el-dropdown-item>
             <el-dropdown-item command="loginOut">退出</el-dropdown-item>
           </el-dropdown-menu>
         </el-dropdown>
@@ -54,6 +55,7 @@
       </div>
       <!-- main end -->
     </div>
+    <ResetPassword v-if="showResetPassword" ref="resetPassword"/>
   </el-container>
 </template>
 
@@ -61,6 +63,7 @@
 import { urlUserLogout } from '@/config/interface'
 import { isUndefined } from '@/utils/common'
 import Cookies from 'js-cookie'
+import ResetPassword from '@/components/ResetPassword/ResetPassword'
 export default {
   data () {
     return {
@@ -68,6 +71,7 @@ export default {
       menuList: this.$store.state.menuList,
       workTimeManagerList: this.$store.state.workTimeManagerList,
       activePath: null,
+      showResetPassword: false,
       reqFlag: {
         logout: true
       },
@@ -75,12 +79,17 @@ export default {
     }
   },
   components: {
-
+    ResetPassword
   },
   computed: {
     userInfo: function () {
       let userInfo = this.$store.state.userInfo
       return userInfo
+    },
+    // 仅工号 31345（管理员）可见「重置密码」菜单；为避免类型差异，account 与数字均比对
+    isResetPasswordAdmin: function () {
+      const account = this.userInfo && this.userInfo.account
+      return String(account) === '31345'
     },
     filteredMenuList: function () {
       const list = this.$store.state.menuList
@@ -118,7 +127,12 @@ export default {
   },
   methods: {
     handleCommand (command) {
-      if (command == 'loginOut') {
+      if (command === 'resetPassword') {
+        this.showResetPassword = true
+        this.$nextTick(() => {
+          this.$refs.resetPassword.init()
+        })
+      } else if (command === 'loginOut') {
         this.loginOut()
       }
     },

@@ -60,6 +60,8 @@ const sqlMap = {
     oldPasswordAuth: 'select password from users where account = ?',
     // 更新密码（旧密码已在 service 层用 scrypt 校验，故 SQL 无需再比对）
     updateNewPassword: 'update users set password = ? where account = ?',
+    // 按用户ID查询账号（用于重置密码时的权限校验，确认操作者工号）
+    selectAccountByID: 'select account from users where id = ?',
     // 登录时存量 MD5 密码迁移升级（重写为 scrypt 哈希）
     rehashPassword: 'update users set password = ? where account = ?'
   },
