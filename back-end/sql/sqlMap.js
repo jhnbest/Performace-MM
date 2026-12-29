@@ -422,15 +422,16 @@ const sqlMap = {
     deleteByEvaUserID: 'update failedAMEvaData set obsoleteStatus = 1 where evaUserID = ? and conclusionYear = ? and conclusionMonth = ?'
   },
   performanceBonus: {
-    getPMBDataByUserID: 'select pb.*, pbr.PBType, pbr.PBRule, pbr.PBScore from pmbdata pb ' +
+    getPMBDataByUserID: 'select pb.*, pbr.PBType, pbr.PBRule, pbr.PBScore, pbr.kEditable from pmbdata pb ' +
                         'left join pmbrules pbr on pb.PBRuleID = pbr.id where pb.userID = ? and pb.obsoleteStatus != 1',
-    getPMBData: 'select pb.*, pbr.PBType, pbr.PBRule, pbr.PBScore from pmbdata pb ' +
+    getPMBData: 'select pb.*, pbr.PBType, pbr.PBRule, pbr.PBScore, pbr.kEditable from pmbdata pb ' +
                 'left join pmbrules pbr on pb.PBRuleID = pbr.id where pb.applyYear in (?) and ' +
                 'pb.applyMonth in (?) and pb.obsoleteStatus != 1',
     getPMBAssignDataByPBID: 'select pba.*, u.name from pmbassign pba left join users u '+
                             'on pba.userID = u.id where pba.PBDataID in (?) and pba.obsoleteStatus != 1',
     getPMBRules: 'select * from pmbrules pbr where parentID = ? and obsoleteStatus != 1',
     getPMBRulesByID: 'select * from pmbrules where id in (?) and obsoleteStatus != 1',
+    getPMBRulesKEditable: 'select id, kEditable from pmbrules where id in (?)',
     submitPBData: 'insert into pmbdata (PBName, userID, submitTime, updateTime, applyYear, applyMonth, PBRuleID, kValue, submitStatus, ' +
                   'reviewStatus, PBComments, obsoleteStatus) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
     submitPBAssignData: 'insert into pmbassign (PBDataID, userID, role, assignScore, obsoleteStatus) values (?, ?, ?, ?, ?)',

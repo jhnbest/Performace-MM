@@ -499,6 +499,7 @@ CREATE TABLE `pmbrules` (
   `PBType` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL,
   `PBRule` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci DEFAULT NULL,
   `PBScore` float DEFAULT NULL,
+  `kEditable` tinyint NOT NULL DEFAULT '0' COMMENT 'K值是否可编辑（1可编辑，0不可编辑）',
   `isContinusBonus` tinyint(1) DEFAULT '0',
   `continusMonths` tinyint unsigned DEFAULT '1',
   `PBComments` text,

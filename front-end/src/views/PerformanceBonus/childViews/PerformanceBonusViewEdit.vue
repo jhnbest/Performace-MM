@@ -60,7 +60,7 @@
           <el-table-column label="绩效加分" prop="PBScore" align="center"></el-table-column>
           <el-table-column label="K值" align="center">
             <template slot-scope="scope">
-              <el-input-number :disabled="scope.row.PBRuleID !== 38"
+              <el-input-number :disabled="!scope.row.kEditable"
                               size="mini"
                               :min="0"
                               v-model="scope.row.kValue"

@@ -22,6 +22,33 @@ function formatData(rows) {
     })
 }
 
+/**
+ * 根据规则配置规范化K值
+ * 规则允许编辑K值时保留传入值，否则强制为1，防止绕过前端写入非法K值
+ * @param {Array<number>|number} PBRuleID - 绩效加分规则ID（数组或单个）
+ * @param {Array<number>|number} kValue - 前端传入的K值（数组或单个）
+ * @returns {Promise<Array<number>|number>} 规范化后的K值
+ */
+function normalizeKValue(PBRuleID, kValue) {
+  const isArray = Array.isArray(PBRuleID)
+  const ruleIDs = isArray ? PBRuleID : [PBRuleID]
+  const values = isArray ? kValue : [kValue]
+  if (ruleIDs.length === 0) {
+    return Promise.resolve(kValue)
+  }
+  const sql = $sql.performanceBonus.getPMBRulesKEditable
+  return RCPDDatabase(sql, [ruleIDs]).then(ruleRows => {
+    const editableMap = {}
+    for (let row of ruleRows) {
+      editableMap[row.id] = Number(row.kEditable) === 1
+    }
+    const result = ruleIDs.map((id, index) => {
+      return editableMap[id] ? values[index] : 1
+    })
+    return isArray ? result : result[0]
+  })
+}
+
 // function getPMBRulesRecursion(params) {
 //   let promises = []
 //   let count = 0
@@ -188,13 +215,16 @@ const performanceBonus = {
       let reviewStatus = 0
       let obsoleteStatus = 0
       let submitPBDataLen = sendData.PBRuleIDs.length
-      for (let i = 0; i < submitPBDataLen; i++) {
-        sql = $sql.performanceBonus.submitPBData
-        arrayParams = [sendData.PBName, sendData.userID, submitTime, updateTime, sendData.applyYear, sendData.applyMonth,
-                       sendData.PBRuleIDs[i], sendData.kValue[i], sendData.submitStatus, reviewStatus, sendData.PBComments[i], obsoleteStatus]
-        promises[count++] = RCPDDatabase(sql, arrayParams)
-      }
-      Promise.all(promises).then(result1 => {
+      // **按规则配置规范化K值，避免不可编辑规则的K值被前端篡改
+      normalizeKValue(sendData.PBRuleIDs, sendData.kValue).then(kValues => {
+        for (let i = 0; i < submitPBDataLen; i++) {
+          sql = $sql.performanceBonus.submitPBData
+          arrayParams = [sendData.PBName, sendData.userID, submitTime, updateTime, sendData.applyYear, sendData.applyMonth,
+                         sendData.PBRuleIDs[i], kValues[i], sendData.submitStatus, reviewStatus, sendData.PBComments[i], obsoleteStatus]
+          promises[count++] = RCPDDatabase(sql, arrayParams)
+        }
+        return Promise.all(promises)
+      }).then(result1 => {
         for (let i = 0; i < result1.length; i++) {
           sql = $sql.performanceBonus.submitPBAssignData
           for (let j = 0; j < sendData.PBScoreAssign[i].length; j++) {
@@ -210,6 +240,8 @@ const performanceBonus = {
         }).catch(RCPDDatabaseErr => {
           return $http.writeJson(res, {code: -2, err: RCPDDatabaseErr, message: 'false'})
         })
+      }).catch(RCPDDatabaseErr => {
+        return $http.writeJson(res, {code: -2, err: RCPDDatabaseErr, message: 'false'})
       })
     })
   },
@@ -226,15 +258,18 @@ const performanceBonus = {
       let submitStatus = sendData.submitStatus
       let reviewStatus = sendData.reviewStatus
       let obsoleteStatus = 0
-      sql = $sql.performanceBonus.updatePBData
-      arrayParams = [sendData.PBName, sendData.userID, updateTime, sendData.applyYear, sendData.applyMonth,
-        sendData.PBRuleID, sendData.kValue, submitStatus, reviewStatus, sendData.PBComments, obsoleteStatus, sendData.id]
-      promises[count++] = RCPDDatabase(sql, arrayParams)
+      // **按规则配置规范化K值，避免不可编辑规则的K值被前端篡改
+      normalizeKValue(sendData.PBRuleID, sendData.kValue).then(kValue => {
+        sql = $sql.performanceBonus.updatePBData
+        arrayParams = [sendData.PBName, sendData.userID, updateTime, sendData.applyYear, sendData.applyMonth,
+          sendData.PBRuleID, kValue, submitStatus, reviewStatus, sendData.PBComments, obsoleteStatus, sendData.id]
+        promises[count++] = RCPDDatabase(sql, arrayParams)
 
-      sql = $sql.performanceBonus.getPMBAssignDataByPBID
-      arrayParams = [[sendData.id]]
-      promises[count++] = RCPDDatabase(sql, arrayParams)
-      Promise.all(promises).then((result1) => {
+        sql = $sql.performanceBonus.getPMBAssignDataByPBID
+        arrayParams = [[sendData.id]]
+        promises[count++] = RCPDDatabase(sql, arrayParams)
+        return Promise.all(promises)
+      }).then((result1) => {
         promises = []
         count = 0
         // ***(1)先更新原有的分配人员数据或新增分配人员数据
@@ -268,6 +303,8 @@ const performanceBonus = {
         }).catch(RCPDDatabaseErr => {
           return $http.writeJson(res, {code: -2, err: RCPDDatabaseErr, message: 'false'})
         })
+      }).catch(RCPDDatabaseErr => {
+        return $http.writeJson(res, {code: -2, err: RCPDDatabaseErr, message: 'false'})
       })
     })
   }
